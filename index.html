@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demand Forecasting Dashboard</title>
+    <!-- Chart.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="loading-overlay" id="loader">
+    <div class="loader"></div>
+    <div class="loading-text" id="loadingMsg">Initialising Forecast Engine</div>
+</div>
+
+<header>
+    <div class="header-inner">
+        <div class="logo">Demand Forecasting with Uncertainty</div>
+        <div class="algo-badge">XGBoost + Ensemble · Industrial Grade</div>
+    </div>
+</header>
+
+<main>
+    <div class="container">
+
+        <div class="hero">
+            <div class="ornament">— ✦ —</div>
+            <h1>Demand Forecasting<br><strong>With Uncertainty</strong></h1>
+            <p>XGBoost ensemble · deterministic point forecasts · Notebook-Aligned</p>
+            <div class="ornament">— ✦ —</div>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-dot"></div>
+            <span>ENGINE READY · Standalone JS Engine · Lag Window Sync: 4 Periods</span>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-label">Historical Demand Data</div>
+
+                <div class="input-group">
+                    <label>Paste Historical Sales (comma-separated)</label>
+                    <textarea id="histData" placeholder="e.g. 120,135,142,128,155,167...">120,135,142,128,155,167,173,180,192,185,198,210,205,220,215,230,225,240,250,260,255,270,280,290,285,300,310,320,315,330</textarea>
+                </div>
+
+                <div class="input-row">
+                    <div class="input-group" style="margin:0">
+                        <label>Forecast Horizon</label>
+                        <input type="number" id="horizon" value="12" min="1" max="52">
+                    </div>
+                    <div class="input-group" style="margin:0">
+                        <label>Seasonality Period</label>
+                        <select id="seasonality">
+                            <option value="7">Weekly (7)</option>
+                            <option value="12" selected>Monthly (12)</option>
+                            <option value="4">Quarterly (4)</option>
+                            <option value="52">Yearly (52)</option>
+                            <option value="1">None (1)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">Model Configuration</div>
+
+                <div class="input-row">
+                    <div class="input-group" style="margin:0">
+                        <label>Learning Rate</label>
+                        <input type="number" id="lr" value="0.05" min="0.01" max="0.3" step="0.01">
+                    </div>
+                    <div class="input-group" style="margin:0">
+                        <label>Max Depth</label>
+                        <input type="number" id="maxDepth" value="6" min="3" max="12">
+                    </div>
+                </div>
+
+                <div class="input-row" style="margin-top:14px">
+                    <div class="input-group" style="margin:0">
+                        <label>N Estimators</label>
+                        <input type="number" id="nEst" value="500" min="100" max="2000" step="100">
+                    </div>
+                    <div class="input-group" style="margin:0">
+                        <label>Ensemble Weight</label>
+                        <input type="number" id="xgbWeight" value="0.6" min="0.4" max="0.9" step="0.05">
+                    </div>
+                </div>
+
+                <div class="btn-row">
+                    <button class="btn btn-primary" onclick="runForecast()">▶ Run Forecast</button>
+                    <button class="btn btn-secondary" onclick="loadDemo()">Load Demo Data</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="results">
+            <div class="divider"></div>
+
+            <div class="grid-3" style="margin-bottom:20px">
+                <div class="card metric">
+                    <div class="metric-value green" id="mape-val">—</div>
+                    <div class="metric-label">MAPE (%)</div>
+                    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="mape-bar" style="width:0%"></div></div>
+                </div>
+                <div class="card metric">
+                    <div class="metric-value" id="rmse-val">—</div>
+                    <div class="metric-label">RMSE</div>
+                    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="rmse-bar" style="width:0%"></div></div>
+                </div>
+                <div class="card metric">
+                    <div class="metric-value orange" id="r2-val">—</div>
+                    <div class="metric-label">R² Score</div>
+                    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="r2-bar" style="width:0%"></div></div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-bottom:20px">
+                <div class="card-label">Demand Forecast Visualisation</div>
+                <div class="chart-wrap">
+                    <canvas id="forecastChart"></canvas>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-label">Forecast Table</div>
+                    <div style="overflow-x:auto;">
+                        <table class="forecast-table" id="forecastTable">
+                            <thead>
+                                <tr>
+                                    <th>Period</th>
+                                    <th>Forecast</th>
+                                    <th>Δ %</th>
+                                    <th>Signal</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-label">Feature Importance</div>
+                    <div class="chart-wrap" style="height:280px">
+                        <canvas id="importanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
